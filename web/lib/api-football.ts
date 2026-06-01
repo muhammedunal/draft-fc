@@ -1,9 +1,10 @@
 const BASE_URL = "https://v3.football.api-sports.io";
 const API_KEY = process.env.API_FOOTBALL_KEY ?? "";
 
-// FIFA World Cup 2026 league id on API-Football
+// FIFA World Cup — league 1 on API-Football
+// Using 2022 season until the 2026 Pro plan is activated
 const WC_2026_LEAGUE = 1;
-const WC_2026_SEASON = 2026;
+const WC_2026_SEASON = Number(process.env.WC_SEASON ?? 2022);
 
 export type MatchStatus =
   | "NS"   // Not Started
@@ -52,7 +53,11 @@ export async function getWorldCupMatches(date?: string): Promise<ApiMatch[]> {
     league: String(WC_2026_LEAGUE),
     season: String(WC_2026_SEASON),
   };
-  if (date) params.date = date; // YYYY-MM-DD
+  // Free plan doesn't support the `date` filter; use `from`/`to` instead.
+  if (date) {
+    params.from = date;
+    params.to = date;
+  }
 
   return apiFetch<ApiMatch[]>("/fixtures", params);
 }

@@ -133,11 +133,14 @@ export default function ScreenPack({ visible }: Props) {
     <div
       className={[
         "absolute inset-0 overflow-y-auto overflow-x-hidden",
-        visible ? "block" : "hidden",
+        visible ? "block screen-in" : "hidden",
       ].join(" ")}
       style={{ background: "var(--bg)", paddingBottom: "var(--nav-h)" }}
     >
-      <div className="min-h-[calc(100dvh-50px-var(--nav-h))] flex flex-col items-center justify-center px-6 py-6">
+      {/* Overhead pitch line backdrop */}
+      <div className="field-bg" />
+
+      <div className="relative min-h-[calc(100dvh-50px-var(--nav-h))] flex flex-col items-center justify-center px-6 py-6">
 
         {!opened ? (
           /* ── Intro ── */
@@ -161,7 +164,8 @@ export default function ScreenPack({ visible }: Props) {
               WELCOME
             </div>
 
-            <div className="font-['Barlow_Condensed'] text-[16px] font-semibold text-[var(--gold)] tracking-[6px] mb-10">
+            <div className="font-['Barlow_Condensed'] text-[16px] font-bold text-[var(--gold)] tracking-[8px] mb-10
+                            drop-shadow-[0_0_12px_rgba(240,180,41,0.4)]">
               YOUR PACK AWAITS
             </div>
 
@@ -170,9 +174,14 @@ export default function ScreenPack({ visible }: Props) {
               className="w-[140px] h-[196px] mx-auto mb-9 relative cursor-pointer hover:-translate-y-[6px] hover:scale-[1.03] transition-transform duration-300"
               onClick={() => setOpened(true)}
             >
+              {/* Layered animated gold glow */}
               <div
-                className="absolute inset-[-20px] rounded-full pointer-events-none"
-                style={{ background: "radial-gradient(ellipse at center,rgba(245,200,66,.2),transparent 70%)", animation: "pvPulse 2s infinite" }}
+                className="absolute inset-[-40px] rounded-full pointer-events-none"
+                style={{ background: "radial-gradient(ellipse at center,rgba(245,200,66,.28),transparent 68%)", animation: "goldPulse 2.4s ease-in-out infinite" }}
+              />
+              <div
+                className="absolute inset-[-10px] rounded-full pointer-events-none"
+                style={{ background: "radial-gradient(ellipse at center,rgba(138,180,248,.18),transparent 70%)", animation: "goldPulse 3.2s ease-in-out infinite reverse" }}
               />
               <div
                 className="w-full h-full rounded-[12px] flex flex-col items-center justify-center gap-[6px] overflow-hidden relative"
@@ -182,27 +191,37 @@ export default function ScreenPack({ visible }: Props) {
                   boxShadow: "0 0 40px rgba(245,200,66,.25),0 20px 60px rgba(0,0,0,.5)",
                 }}
               >
-                <span className="text-[44px] relative z-10">🎁</span>
+                <span className="text-[44px] relative z-10" style={{ animation: "bob 2.6s ease-in-out infinite" }}>🎁</span>
                 <span className="font-['Bebas_Neue'] text-[20px] tracking-[3px] text-[var(--gold)] relative z-10">WELCOME</span>
                 <span className="font-['Barlow_Condensed'] text-[11px] text-[var(--muted)] tracking-[2px] relative z-10">9 CARDS · ONE TIME</span>
               </div>
             </div>
 
+            {/* Gradient-border OPEN PACK button */}
             <button
-              className="font-['Bebas_Neue'] text-[20px] tracking-[4px] px-12 py-[14px] rounded border-none cursor-pointer text-black mb-4 transition-all duration-200 hover:-translate-y-[2px]"
+              className="group relative font-['Bebas_Neue'] text-[20px] tracking-[4px] px-12 py-[14px] rounded-[6px]
+                         border-none cursor-pointer text-black mb-6 transition-all duration-200
+                         hover:-translate-y-[2px] hover:scale-[1.02]"
               style={{
                 background: "linear-gradient(135deg,var(--gold),var(--gold-d))",
-                boxShadow: "0 4px 24px rgba(245,200,66,.35)",
+                boxShadow: "0 4px 24px rgba(245,200,66,.35), inset 0 0 0 1.5px rgba(255,255,255,0.25)",
               }}
               onClick={() => setOpened(true)}
             >
               OPEN PACK
             </button>
 
-            <div className="flex gap-4 text-[12px] text-[var(--muted)]">
-              <span>⬜ 5 Country</span>
-              <span>⭐ 3 Star Player</span>
-              <span>🃏 1 Joker</span>
+            {/* Colour-coded contents */}
+            <div className="flex gap-5 text-[12px] font-['Barlow_Condensed'] font-semibold tracking-[1px]">
+              <span className="flex items-center gap-[5px] text-white">
+                <span className="w-[10px] h-[10px] rounded-sm bg-white inline-block" /> 5 Country
+              </span>
+              <span className="flex items-center gap-[5px] text-[var(--gold)]">
+                ⭐ 3 Star Player
+              </span>
+              <span className="flex items-center gap-[5px]" style={{ color: "var(--njok)" }}>
+                🃏 1 Joker
+              </span>
             </div>
           </div>
         ) : (

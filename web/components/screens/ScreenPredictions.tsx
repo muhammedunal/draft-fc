@@ -32,6 +32,21 @@ function calcPotential(pred: PredState) {
 }
 
 const PACK_LABELS = ["—", "BRONZE PACK · 2 CARDS", "SILVER PACK · 3 CARDS", "GOLD PACK · 4 CARDS"];
+const PACK_CARD_COUNT = [0, 2, 3, 4];
+
+/** 3-letter uppercase country code badge from a team name */
+function code(name: string) {
+  return name.replace(/[^a-zA-Z]/g, "").slice(0, 3).toUpperCase();
+}
+
+function CodeBadge({ name }: { name: string }) {
+  return (
+    <span className="font-['Bebas_Neue'] text-[12px] tracking-[1px] px-[7px] py-[2px] rounded-[4px]
+                     bg-[var(--surface)] border border-[var(--border)] text-[var(--text)] leading-none">
+      {code(name)}
+    </span>
+  );
+}
 
 export default function ScreenPredictions({ visible, onPointsEarned }: Props) {
   const [matches, setMatches] = useState<MatchDTO[]>([]);
@@ -74,10 +89,10 @@ export default function ScreenPredictions({ visible, onPointsEarned }: Props) {
 
   return (
     <div
-      className={["absolute inset-0 overflow-y-auto overflow-x-hidden", visible ? "block" : "hidden"].join(" ")}
+      className={["absolute inset-0 overflow-y-auto overflow-x-hidden", visible ? "block screen-in" : "hidden"].join(" ")}
       style={{ paddingBottom: "var(--nav-h)" }}
     >
-      <div className="max-w-[720px] mx-auto px-4 py-5">
+      <div className="max-w-[720px] mx-auto px-4 py-5 min-h-full flex flex-col">
 
         {/* Pack preview */}
         <div className="font-['Barlow_Condensed'] text-[10px] font-bold tracking-[3px] text-[var(--muted)] mb-3 flex items-center gap-[10px]">
@@ -85,18 +100,32 @@ export default function ScreenPredictions({ visible, onPointsEarned }: Props) {
           <span className="flex-1 h-px bg-[var(--border)]" />
         </div>
 
-        <div className="bg-[var(--card-bg)] border border-[var(--border)] rounded-[12px] p-4 mb-4 flex items-center gap-[14px]">
-          <span className="text-[36px]">📦</span>
+        <div
+          className="glass rounded-[12px] p-4 mb-4 flex items-center gap-[14px] relative overflow-hidden"
+          style={{ boxShadow: potential > 0 ? "0 0 24px rgba(240,180,41,0.12)" : undefined }}
+        >
+          {/* Animated reward glow + icon */}
+          <div className="relative flex-shrink-0">
+            <div
+              className="absolute inset-[-12px] rounded-full pointer-events-none"
+              style={{ background: "radial-gradient(circle,rgba(240,180,41,.25),transparent 70%)", animation: "goldPulse 2.6s ease-in-out infinite" }}
+            />
+            <span className="relative text-[40px] block" style={{ animation: "bob 2.8s ease-in-out infinite" }}>📦</span>
+          </div>
+
           <div className="flex-1">
-            <div className="font-['Bebas_Neue'] text-[17px] tracking-[2px] text-[var(--gold)]">
+            <div className="font-['Bebas_Neue'] text-[18px] tracking-[2px] text-[var(--gold)]">
               {PACK_LABELS[Math.min(filled, 3)]}
             </div>
             <div className="font-['Barlow_Condensed'] text-[11px] text-[var(--muted)] mt-[2px]">
-              Predict correctly to earn card packs
+              {potential > 0 ? `${potential} potential points this match` : "Predict correctly to earn card packs"}
             </div>
           </div>
-          <div className="text-right">
-            <div className="font-['Bebas_Neue'] text-[26px]">{potential > 0 ? potential : "—"}</div>
+
+          <div className="text-right flex-shrink-0">
+            <div className="font-['Bebas_Neue'] text-[40px] leading-none text-[var(--gold)]">
+              {PACK_CARD_COUNT[Math.min(filled, 3)] || "—"}
+            </div>
             <div className="font-['Barlow_Condensed'] text-[9px] text-[var(--muted)] tracking-[1px]">CARDS</div>
           </div>
         </div>
@@ -143,47 +172,68 @@ export default function ScreenPredictions({ visible, onPointsEarned }: Props) {
                   </span>
                 </div>
 
-                <span
-                  className={[
-                    "font-['Barlow_Condensed'] text-[10px] font-bold tracking-[1.5px] px-[9px] py-[3px] rounded-[3px]",
-                    isLive ? "bg-[rgba(231,76,60,.15)] text-[var(--red)] border border-[rgba(231,76,60,.3)]"
-                          : isDone ? "bg-[rgba(46,204,113,.15)] text-[var(--green)] border border-[rgba(46,204,113,.3)]"
-                          : "bg-[rgba(74,144,226,.15)] text-[var(--blue)] border border-[rgba(74,144,226,.3)]",
-                  ].join(" ")}
-                >
-                  {isLive ? "LIVE" : isDone ? `+${pred.winner ? 12 : 0} PTS` : "OPEN"}
-                </span>
+                {(() => {
+                  const earned = isDone ? (pred.winner ? 12 : 0) : 0;
+                  const hasPts = earned > 0;
+                  return (
+                    <span
+                      className={[
+                        "font-['Barlow_Condensed'] text-[10px] font-bold tracking-[1.5px] px-[9px] py-[3px] rounded-[3px] inline-flex items-center gap-[4px]",
+                        isLive ? "bg-[rgba(231,76,60,.15)] text-[var(--red)] border border-[rgba(231,76,60,.3)]"
+                              : isDone
+                                ? hasPts
+                                  ? "text-[var(--green)] border border-[rgba(46,204,113,.4)] bg-[rgba(46,204,113,.15)] shadow-[0_0_12px_rgba(46,204,113,0.45)]"
+                                  : "text-[var(--muted)] border border-[var(--border)] bg-[var(--surface)]"
+                              : "bg-[rgba(74,144,226,.15)] text-[var(--blue)] border border-[rgba(74,144,226,.3)]",
+                      ].join(" ")}
+                    >
+                      {isLive && (
+                        <span className="w-[5px] h-[5px] rounded-full bg-[var(--red)]" style={{ animation: "livePulse 1.2s infinite" }} />
+                      )}
+                      {isLive ? "LIVE" : isDone ? `+${earned} PTS` : "OPEN"}
+                    </span>
+                  );
+                })()}
               </div>
 
               {/* Teams row */}
-              <div className="flex items-center justify-between px-4 pb-3">
-                <div className="flex items-center gap-2 flex-1">
-                  <span className="text-[28px]">{/* logo */}</span>
-                  <div>
-                    <div className="font-['Bebas_Neue'] text-[18px] tracking-[1px]">{match.home.name}</div>
-                  </div>
-                </div>
+              {(() => {
+                const hs = match.score.home ?? 0;
+                const as = match.score.away ?? 0;
+                const showScore = isLive || isDone;
+                const homeWin = showScore && hs > as;
+                const awayWin = showScore && as > hs;
+                const scoreColor = (win: boolean) =>
+                  !showScore ? "var(--text)" : win ? "var(--gold)" : "var(--muted)";
+                return (
+                  <div className="flex items-center justify-between px-4 pb-3">
+                    {/* Home */}
+                    <div className="flex items-center gap-2 flex-1 min-w-0">
+                      <CodeBadge name={match.home.name} />
+                      <div className="font-['Bebas_Neue'] text-[18px] tracking-[1px] truncate">{match.home.name}</div>
+                    </div>
 
-                <div className="flex flex-col items-center px-[10px] min-w-[44px]">
-                  {isLive || isDone ? (
-                    <span
-                      className="font-['Bebas_Neue'] text-[20px] tracking-[2px]"
-                      style={{ color: isDone ? "var(--green)" : "var(--red)" }}
-                    >
-                      {match.score.home ?? 0} — {match.score.away ?? 0}
-                    </span>
-                  ) : (
-                    <span className="font-['Bebas_Neue'] text-[12px] text-[var(--muted)] tracking-[2px]">VS</span>
-                  )}
-                </div>
+                    {/* Score / VS */}
+                    <div className="flex items-center justify-center px-[10px] min-w-[64px] gap-[6px]">
+                      {showScore ? (
+                        <>
+                          <span className="font-['Bebas_Neue'] text-[26px] leading-none" style={{ color: scoreColor(homeWin) }}>{hs}</span>
+                          <span className="font-['Bebas_Neue'] text-[18px] text-[var(--muted)]">—</span>
+                          <span className="font-['Bebas_Neue'] text-[26px] leading-none" style={{ color: scoreColor(awayWin) }}>{as}</span>
+                        </>
+                      ) : (
+                        <span className="font-['Bebas_Neue'] text-[12px] text-[var(--muted)] tracking-[2px]">VS</span>
+                      )}
+                    </div>
 
-                <div className="flex items-center gap-2 flex-1 flex-row-reverse">
-                  <span className="text-[28px]">{/* logo */}</span>
-                  <div className="text-right">
-                    <div className="font-['Bebas_Neue'] text-[18px] tracking-[1px]">{match.away.name}</div>
+                    {/* Away */}
+                    <div className="flex items-center gap-2 flex-1 flex-row-reverse min-w-0">
+                      <CodeBadge name={match.away.name} />
+                      <div className="font-['Bebas_Neue'] text-[18px] tracking-[1px] truncate text-right">{match.away.name}</div>
+                    </div>
                   </div>
-                </div>
-              </div>
+                );
+              })()}
 
               {/* Prediction body */}
               {isOpen && !isLive && !isDone && (
