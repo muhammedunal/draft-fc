@@ -1,0 +1,137 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String?  @unique
+  name      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  squad       Squad?
+  cards       Card[]
+  pityCounter PityCounter?
+  predictions Prediction[]
+  totalPoints Int          @default(0)
+  predPoints  Int          @default(0)
+  squadPoints Int          @default(0)
+}
+
+model Card {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  // Card identity
+  type    CardType  // COUNTRY | STAR | JOKER
+  rarity  Rarity    // N1 | N2 | N3 | N4 | JOKER
+  name    String
+  flag    String    // emoji or country code
+  overall Int
+
+  // Stats (flexible JSON so Country and Star cards can have different keys)
+  stats Json
+
+  // Special power (N3/N4 only)
+  power String?
+
+  squadSlots SquadSlot[]
+}
+
+model Squad {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  formation String   @default("4-3-3")
+  updatedAt DateTime @updatedAt
+
+  slots SquadSlot[]
+}
+
+model SquadSlot {
+  id       String @id @default(cuid())
+  squadId  String
+  squad    Squad  @relation(fields: [squadId], references: [id], onDelete: Cascade)
+  cardId   String
+  card     Card   @relation(fields: [cardId], references: [id])
+
+  position String  // GK | DEF | MID | FWD
+  slotIndex Int    // position within formation (0-based)
+
+  @@unique([squadId, slotIndex])
+}
+
+model PityCounter {
+  id     String @id @default(cuid())
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Packs opened since last N3+ drop
+  sinceN3 Int @default(0)
+  // Packs opened since last N4 drop
+  sinceN4 Int @default(0)
+}
+
+model Prediction {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // API-Football match id
+  matchId   Int
+  matchDate DateTime
+
+  // Predictions
+  winner    PredictionWinner?  // HOME | DRAW | AWAY
+  homeScore Int?
+  awayScore Int?
+  firstGoal PredictionWinner?  // HOME | AWAY | NONE
+
+  // Results (filled after match)
+  winnerCorrect    Boolean?
+  scoreCorrect     Boolean?
+  firstGoalCorrect Boolean?
+  pointsEarned     Int       @default(0)
+  packAwarded      PackType?
+  locked           Boolean   @default(false)
+
+  @@unique([userId, matchId])
+}
+
+enum CardType {
+  COUNTRY
+  STAR
+  JOKER
+}
+
+enum Rarity {
+  N1
+  N2
+  N3
+  N4
+  JOKER
+}
+
+enum PredictionWinner {
+  HOME
+  DRAW
+  AWAY
+  NONE
+}
+
+enum PackType {
+  WELCOME
+  BRONZE
+  SILVER
+  GOLD
+  LEGEND
+}

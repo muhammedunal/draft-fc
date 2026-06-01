@@ -1,0 +1,65 @@
+const BASE_URL = "https://v3.football.api-sports.io";
+const API_KEY = process.env.API_FOOTBALL_KEY ?? "";
+
+// FIFA World Cup 2026 league id on API-Football
+const WC_2026_LEAGUE = 1;
+const WC_2026_SEASON = 2026;
+
+export type MatchStatus =
+  | "NS"   // Not Started
+  | "1H" | "2H" | "ET" | "BT" | "P" | "SUSP" | "INT" | "LIVE"
+  | "FT" | "AET" | "PEN"
+  | "PST" | "CANC" | "ABD" | "AWD" | "WO" | "TBD";
+
+export interface ApiMatch {
+  fixture: {
+    id: number;
+    date: string;
+    status: { short: MatchStatus; elapsed: number | null };
+    venue: { name: string; city: string };
+  };
+  league: { round: string };
+  teams: {
+    home: { id: number; name: string; logo: string };
+    away: { id: number; name: string; logo: string };
+  };
+  goals: { home: number | null; away: number | null };
+  score: {
+    halftime: { home: number | null; away: number | null };
+    fulltime: { home: number | null; away: number | null };
+  };
+}
+
+async function apiFetch<T>(path: string, params?: Record<string, string>): Promise<T> {
+  const url = new URL(`${BASE_URL}${path}`);
+  if (params) Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v));
+
+  const res = await fetch(url.toString(), {
+    headers: {
+      "x-rapidapi-key": API_KEY,
+      "x-rapidapi-host": "v3.football.api-sports.io",
+    },
+    next: { revalidate: 60 }, // cache 60s
+  });
+
+  if (!res.ok) throw new Error(`API-Football ${res.status}: ${await res.text()}`);
+  const json = await res.json();
+  return json.response as T;
+}
+
+export async function getWorldCupMatches(date?: string): Promise<ApiMatch[]> {
+  const params: Record<string, string> = {
+    league: String(WC_2026_LEAGUE),
+    season: String(WC_2026_SEASON),
+  };
+  if (date) params.date = date; // YYYY-MM-DD
+
+  return apiFetch<ApiMatch[]>("/fixtures", params);
+}
+
+export async function getMatchById(fixtureId: number): Promise<ApiMatch | null> {
+  const matches = await apiFetch<ApiMatch[]>("/fixtures", {
+    id: String(fixtureId),
+  });
+  return matches[0] ?? null;
+}

@@ -1,0 +1,10 @@
+# Web app
+web/node_modules/
+web/.next/
+web/.env.local
+web/.env
+web/prisma/migrations/
+
+# OS
+.DS_Store
+Thumbs.db

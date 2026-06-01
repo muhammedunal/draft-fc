@@ -1,0 +1,108 @@
+@import "tailwindcss";
+
+/* ── DRAFT FC design tokens ── */
+:root {
+  --bg:       #07090e;
+  --surface:  #0d1520;
+  --card-bg:  #101825;
+  --border:   #1a2840;
+  --bhi:      #2a3f60;
+
+  --gold:     #f0b429;
+  --gold-d:   #c9920a;
+  --blue:     #4a90e2;
+  --green:    #2ecc71;
+  --red:      #e74c3c;
+  --purple:   #9b59b6;
+  --silver:   #9dafc2;
+  --bronze:   #cd7f32;
+
+  --text:     #dce8f5;
+  --muted:    #4a6080;
+
+  /* Rarity colours */
+  --n1: #7f8c9a;
+  --n2: #4a90e2;
+  --n3: #f0b429;
+  --n4: #e74c3c;
+  --njok: #9b59b6;
+
+  --nav-h: 60px;
+}
+
+@theme inline {
+  --color-bg:       var(--bg);
+  --color-surface:  var(--surface);
+  --color-card:     var(--card-bg);
+  --color-border:   var(--border);
+  --color-bhi:      var(--bhi);
+  --color-gold:     var(--gold);
+  --color-gold-d:   var(--gold-d);
+  --color-text:     var(--text);
+  --color-muted:    var(--muted);
+  --color-n1:       var(--n1);
+  --color-n2:       var(--n2);
+  --color-n3:       var(--n3);
+  --color-n4:       var(--n4);
+  --color-njok:     var(--njok);
+}
+
+/* ── Base ── */
+*  { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Barlow', sans-serif;
+  overflow: hidden;
+  user-select: none;
+}
+
+/* Subtle noise overlay */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: .025;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar       { width: 3px; }
+::-webkit-scrollbar-thumb { background: var(--border); }
+
+/* ── Animations ── */
+@keyframes livePulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%       { opacity: .4; transform: scale(.8); }
+}
+
+@keyframes barPulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: .4; }
+}
+
+@keyframes pvPulse {
+  0%, 100% { opacity: .5; transform: scale(1); }
+  50%       { opacity: 1;  transform: scale(1.1); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Rarity border/glow helpers (used on card components) ── */
+.rarity-n1 { border-color: var(--n1); }
+.rarity-n2 { border-color: var(--n2); box-shadow: 0 0 10px rgba(74,144,226,.3); }
+.rarity-n3 { border-color: var(--n3); box-shadow: 0 0 14px rgba(240,180,41,.4); }
+.rarity-n4 { border-color: var(--n4); box-shadow: 0 0 18px rgba(231,76,60,.5); animation: barPulse 1.5s infinite; }
+.rarity-joker { border-color: var(--njok); }
