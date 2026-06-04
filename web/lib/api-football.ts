@@ -6,6 +6,10 @@ const API_KEY = process.env.API_FOOTBALL_KEY ?? "";
 const WC_2026_LEAGUE = 1;
 const WC_2026_SEASON = Number(process.env.WC_SEASON ?? 2022);
 
+// The season year currently being served (e.g. 2022 on the free plan, 2026 on
+// the Pro plan). Used to label the UI from the real data source.
+export const WC_SEASON_YEAR = WC_2026_SEASON;
+
 export type MatchStatus =
   | "NS"   // Not Started
   | "1H" | "2H" | "ET" | "BT" | "P" | "SUSP" | "INT" | "LIVE"
@@ -31,7 +35,11 @@ export interface ApiMatch {
   };
 }
 
-async function apiFetch<T>(path: string, params?: Record<string, string>): Promise<T> {
+async function apiFetch<T>(
+  path: string,
+  params?: Record<string, string>,
+  revalidate = 60,
+): Promise<T> {
   const url = new URL(`${BASE_URL}${path}`);
   if (params) Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v));
 
@@ -40,12 +48,24 @@ async function apiFetch<T>(path: string, params?: Record<string, string>): Promi
       "x-rapidapi-key": API_KEY,
       "x-rapidapi-host": "v3.football.api-sports.io",
     },
-    next: { revalidate: 60 }, // cache 60s
+    next: { revalidate },
+    // Don't let a slow/cold upstream stall server render; callers fall back.
+    signal: AbortSignal.timeout(4000),
   });
 
   if (!res.ok) throw new Error(`API-Football ${res.status}: ${await res.text()}`);
   const json = await res.json();
   return json.response as T;
+}
+
+// Every fixture for the configured World Cup season. A completed season never
+// changes, so cache it hard (1h) to stay well under the free-plan quota.
+export async function getSeasonFixtures(): Promise<ApiMatch[]> {
+  return apiFetch<ApiMatch[]>(
+    "/fixtures",
+    { league: String(WC_2026_LEAGUE), season: String(WC_2026_SEASON) },
+    3600,
+  );
 }
 
 export async function getWorldCupMatches(date?: string): Promise<ApiMatch[]> {
